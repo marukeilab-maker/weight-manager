@@ -7,6 +7,7 @@ import { searchFoods, FoodItem, FOOD_CATEGORIES, getFoodsByCategory } from "@/li
 import { getActivityFactor, DAILY_TARGET_DEFICIT } from "@/lib/constants";
 import { calcDailyExpenditure } from "@/lib/energy";
 import { MealRecord } from "@/lib/types";
+import PFCCard from "@/components/PFCCard";
 
 // ── 型定義 ──────────────────────────────
 type MealSlot = keyof Omit<MealRecord, "date">;
@@ -82,6 +83,7 @@ export default function MealsPage() {
   const [targetCalories, setTargetCalories] = useState<number>(0);
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [browseCategory, setBrowseCategory] = useState<string | null>(null);
+  const [currentWeight, setCurrentWeight] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const isAutoDateRef = useRef(true);  // 自動日付モード（手動変更後はfalseに）
   const isAutoSlotRef = useRef(true);  // 自動スロットモード（手動選択後はfalseに。勝手に切り替わって誤記録するのを防ぐ）
@@ -108,6 +110,8 @@ export default function MealsPage() {
     setCustomHistory(loadCustomHistory());
     const p = getProfile();
     if (p) setTargetCalories(p.targetCalories);
+    const recs = getWeightRecords();
+    if (recs.length > 0) setCurrentWeight(recs[recs.length - 1].weight);
   }, []);
 
   // 日付・スロットの自動更新（1分ごと＋画面復帰時）
@@ -265,6 +269,13 @@ export default function MealsPage() {
   }
 
   const totalAll = SLOTS.reduce((s, sl) => s + (meal[sl.key] || 0), 0);
+  const allDayDishes = SLOTS.flatMap((sl) => slotDishes[sl.key] ?? []);
+  // 品目別の記録があればそれを使う（カテゴリ別に精度よく推定）。
+  // 無い日（kcal合計だけ記録・取り込みデータなど）はスロット合計から目安を出す。
+  const pfcDishes =
+    allDayDishes.filter((d) => d.kcal > 0).length > 0
+      ? allDayDishes
+      : SLOTS.filter((sl) => (meal[sl.key] || 0) > 0).map((sl) => ({ name: "", kcal: meal[sl.key] }));
   const currentDishes = slotDishes[activeSlot] ?? [];
   const slotTotal = currentDishes.reduce((s, d) => s + d.kcal, 0);
 
@@ -515,6 +526,9 @@ export default function MealsPage() {
             </div>
           );
         })()}
+
+        {/* ── PFCバランス（料理からの推定・目安） ── */}
+        {mounted && <PFCCard dishes={pfcDishes} weightKg={currentWeight} />}
 
         {/* ── 食事スロット選択 ── */}
         <div className="grid grid-cols-4 gap-2">
