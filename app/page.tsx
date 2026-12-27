@@ -10,6 +10,7 @@ import WaterTracker from "@/components/WaterTracker";
 import BadgeShelf from "@/components/BadgeShelf";
 import { computeBadges } from "@/lib/achievements";
 import { getReminder, initNativeReminder } from "@/lib/reminder";
+import { syncWidget } from "@/lib/widgetBridge";
 import {
   getProfile,
   getWeightRecords,
@@ -49,6 +50,7 @@ export default function HomePage() {
   const [backupDays, setBackupDays] = useState<number | null>(null);
   const [backupDismissed, setBackupDismissed] = useState(false);
   const [showMealExercise, setShowMealExercise] = useState(true);
+  const [showWater, setShowWater] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
   const [maintenance, setMaintenance] = useState<{ startDate: string; baseWeight: number } | null>(null);
 
@@ -82,6 +84,8 @@ export default function HomePage() {
     }
     setBackupDismissed(localStorage.getItem("wm_backup_dismissed_" + today()) === "1");
     setShowMealExercise(localStorage.getItem("wm_show_meal_exercise") !== "false");
+    // 水分トラッカーは初期非表示。設定でONにした人だけ表示
+    setShowWater(localStorage.getItem("wm_show_water") === "true");
     // 維持モードの状態を読み込み
     try {
       const m = localStorage.getItem("wm_maintenance");
@@ -95,6 +99,8 @@ export default function HomePage() {
     })();
     const dismissedKey = `wm_report_dismissed_${thisMonday}`;
     setReportDismissed(localStorage.getItem(dismissedKey) === "1");
+    // ホーム画面ウィジェットを最新化（ネイティブのみ・Webはno-op）
+    void syncWidget();
   }, []);
 
   useEffect(() => {
@@ -427,8 +433,8 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* 水分記録 */}
-        <WaterTracker />
+        {/* 水分記録（設定でONにした場合のみ表示） */}
+        {showWater && <WaterTracker />}
 
         {/* 週次レポート（先週データがあり、まだ閉じていない場合に表示） */}
         {weeklyReport && !reportDismissed && (

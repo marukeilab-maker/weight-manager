@@ -8,6 +8,7 @@ import { getActivityFactor, DAILY_TARGET_DEFICIT } from "@/lib/constants";
 import { calcDailyExpenditure } from "@/lib/energy";
 import { MealRecord } from "@/lib/types";
 import PFCCard from "@/components/PFCCard";
+import { syncWidget } from "@/lib/widgetBridge";
 
 // ── 型定義 ──────────────────────────────
 type MealSlot = keyof Omit<MealRecord, "date">;
@@ -104,6 +105,11 @@ export default function MealsPage() {
     setMeal(getMealRecord(date));
     setSlotDishes(loadSlotDishes(date));
   }, [date]);
+
+  // 食事のカロリーが変わったらホーム画面ウィジェットを最新化（ネイティブのみ）
+  useEffect(() => {
+    if (mounted) void syncWidget();
+  }, [meal, mounted]);
 
   useEffect(() => {
     setMounted(true);

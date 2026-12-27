@@ -39,6 +39,7 @@ export default function SettingsPage() {
   const [autoApplied, setAutoApplied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showMealExercise, setShowMealExercise] = useState(true);
+  const [showWater, setShowWater] = useState(false);
   const [maintenanceInfo, setMaintenanceInfo] = useState<{ startDate: string; baseWeight: number } | null>(null);
   const [reminderOn, setReminderOn] = useState(false);
   const [reminderTime, setReminderTime] = useState("20:00");
@@ -139,6 +140,8 @@ export default function SettingsPage() {
     setLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
     const showME = localStorage.getItem("wm_show_meal_exercise");
     if (showME !== null) setShowMealExercise(showME !== "false");
+    // 水分トラッカーの表示設定（初期は非表示）
+    setShowWater(localStorage.getItem("wm_show_water") === "true");
     // リマインダー設定を復元
     const rm = getReminder();
     setReminderOn(rm.enabled);
@@ -620,6 +623,32 @@ export default function SettingsPage() {
             >
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${
                 showMealExercise ? "translate-x-6" : "translate-x-0"
+              }`} />
+            </button>
+          </div>
+        </div>
+
+        {/* 水分トラッカーを表示 */}
+        <div className="bg-white rounded-2xl shadow-lg p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold text-gray-700">💧 水分トラッカーを表示</p>
+              <p className="text-[10px] text-gray-400 mt-0.5">ホーム画面に水分の記録カードを出します（初期OFF）</p>
+            </div>
+            <button
+              onClick={() => {
+                const next = !showWater;
+                setShowWater(next);
+                localStorage.setItem("wm_show_water", String(next));
+                window.dispatchEvent(new Event("wm_settings_changed"));
+              }}
+              className={`relative flex-shrink-0 w-12 h-6 rounded-full transition-colors duration-200 ${
+                showWater ? "bg-blue-500" : "bg-gray-200"
+              }`}
+              aria-label="水分トラッカーの切り替え"
+            >
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${
+                showWater ? "translate-x-6" : "translate-x-0"
               }`} />
             </button>
           </div>
