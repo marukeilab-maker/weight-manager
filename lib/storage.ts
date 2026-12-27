@@ -83,6 +83,23 @@ export function saveExerciseRecord(record: ExerciseRecord): void {
   save(KEYS.exercises, all);
 }
 
+// ── 水分記録（1日のコップ杯数。1杯=200ml） ──
+const WATER_KEY = "wm_water";
+
+/** 指定日の水分（杯数）を返す */
+export function getWaterCups(date: string): number {
+  const all = load<Record<string, number>>(WATER_KEY) ?? {};
+  return all[date] ?? 0;
+}
+
+/** 指定日の水分（杯数）を保存。0以下は削除してデータを肥大させない */
+export function setWaterCups(date: string, cups: number): void {
+  const all = load<Record<string, number>>(WATER_KEY) ?? {};
+  if (cups > 0) all[date] = cups;
+  else delete all[date];
+  save(WATER_KEY, all);
+}
+
 export function getAllMeals(): MealRecord[] {
   return load<MealRecord[]>(KEYS.meals) ?? [];
 }

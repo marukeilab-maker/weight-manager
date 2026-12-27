@@ -7,6 +7,8 @@ import { today, calcBMR, calcAge, daysBetween, addDays, calcBMI } from "@/lib/ca
 import { APP_VERSION } from "@/lib/version";
 import { BACKUP_KEYS, ACTIVITY_LEVELS, DAILY_TARGET_DEFICIT } from "@/lib/constants";
 import { validateBackup } from "@/lib/backupValidation";
+import { getReminder, setReminder, ensureWebPermission } from "@/lib/reminder";
+import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import BirthdateSelect from "@/components/BirthdateSelect";
 
 // 1ヶ月後の日付（ローカルタイム基準。toISOStringはUTCで日付がずれるため使わない）
@@ -38,6 +40,9 @@ export default function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [showMealExercise, setShowMealExercise] = useState(true);
   const [maintenanceInfo, setMaintenanceInfo] = useState<{ startDate: string; baseWeight: number } | null>(null);
+  const [reminderOn, setReminderOn] = useState(false);
+  const [reminderTime, setReminderTime] = useState("20:00");
+  const [themePref, setThemePrefState] = useState<ThemePref>("system");
   const importRef = useRef<HTMLInputElement>(null);
 
   const LAST_BACKUP_KEY = "wm_last_backup";
@@ -134,6 +139,12 @@ export default function SettingsPage() {
     setLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
     const showME = localStorage.getItem("wm_show_meal_exercise");
     if (showME !== null) setShowMealExercise(showME !== "false");
+    // リマインダー設定を復元
+    const rm = getReminder();
+    setReminderOn(rm.enabled);
+    setReminderTime(rm.time);
+    // テーマ設定を復元
+    setThemePrefState(getThemePref());
     // 活動レベルの保存値を復元
     const savedActivity = localStorage.getItem("wm_activity_level");
     if (savedActivity) setActivityLevel(savedActivity);
@@ -612,6 +623,77 @@ export default function SettingsPage() {
               }`} />
             </button>
           </div>
+        </div>
+
+        {/* テーマ（表示モード） */}
+        <div className="bg-white rounded-2xl shadow-lg p-4">
+          <p className="text-sm font-bold text-gray-700 mb-0.5">🌓 表示テーマ</p>
+          <p className="text-[10px] text-gray-400 mb-3">画面の明るさを選べます（ダークは目にやさしい）</p>
+          <div className="grid grid-cols-3 gap-2">
+            {([
+              { key: "system", label: "端末に合わせる", icon: "📱" },
+              { key: "light", label: "ライト", icon: "☀️" },
+              { key: "dark", label: "ダーク", icon: "🌙" },
+            ] as { key: ThemePref; label: string; icon: string }[]).map((opt) => (
+              <button
+                key={opt.key}
+                onClick={() => { setThemePrefState(opt.key); setThemePref(opt.key); }}
+                className={`rounded-xl py-3 px-1 text-center border-2 transition-colors ${
+                  themePref === opt.key
+                    ? "border-teal-500 bg-teal-50"
+                    : "border-gray-200 bg-white"
+                }`}
+              >
+                <div className="text-xl leading-none mb-1">{opt.icon}</div>
+                <div className={`text-[11px] font-bold ${themePref === opt.key ? "text-teal-600" : "text-gray-500"}`}>
+                  {opt.label}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 記録リマインダー */}
+        <div className="bg-white rounded-2xl shadow-lg p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-bold text-gray-700">⏰ 記録リマインダー</p>
+              <p className="text-[10px] text-gray-400 mt-0.5">毎日この時刻に「記録しよう」とお知らせします</p>
+            </div>
+            <button
+              onClick={async () => {
+                const next = !reminderOn;
+                if (next) await ensureWebPermission();
+                setReminderOn(next);
+                setReminder({ enabled: next, time: reminderTime });
+              }}
+              className={`relative flex-shrink-0 w-12 h-6 rounded-full transition-colors duration-200 ${
+                reminderOn ? "bg-teal-500" : "bg-gray-200"
+              }`}
+              aria-label="リマインダーの切り替え"
+            >
+              <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200 ${
+                reminderOn ? "translate-x-6" : "translate-x-0"
+              }`} />
+            </button>
+          </div>
+          {reminderOn && (
+            <div className="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100">
+              <label className="text-sm font-bold text-gray-600">時刻</label>
+              <input
+                type="time"
+                value={reminderTime}
+                onChange={(e) => {
+                  setReminderTime(e.target.value);
+                  setReminder({ enabled: true, time: e.target.value });
+                }}
+                className="flex-1 border-2 border-gray-200 rounded-xl px-3 py-2 text-base font-bold text-gray-700 outline-none focus:border-teal-400"
+              />
+            </div>
+          )}
+          <p className="text-[10px] text-gray-400 mt-2">
+            ※ アプリ版（App Store）は毎日通知でお知らせします。Web版は、お知らせ時刻以降にアプリを開くと画面でお知らせします。
+          </p>
         </div>
 
         {/* ── データ管理 ── */}

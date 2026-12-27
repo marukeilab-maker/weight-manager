@@ -32,9 +32,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" className={`${geist.className} ${bebasNeue.variable}`}>
+    <html lang="ja" className={`${geist.className} ${bebasNeue.variable}`} suppressHydrationWarning>
       <head>
         <link rel="apple-touch-icon" href="/icon-192.png" />
+        {/* テーマ初期化（描画前に dark クラスを決めてちらつきを防ぐ） */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var p=localStorage.getItem('wm_theme')||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();",
+          }}
+        />
       </head>
       <body className="bg-gray-50 max-w-md mx-auto min-h-screen">
         {children}

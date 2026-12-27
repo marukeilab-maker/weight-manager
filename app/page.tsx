@@ -6,6 +6,10 @@ import WeightPicker from "@/components/WeightPicker";
 import ProgressCircle from "@/components/ProgressCircle";
 import WeightCat from "@/components/WeightCat";
 import BMICard from "@/components/BMICard";
+import WaterTracker from "@/components/WaterTracker";
+import BadgeShelf from "@/components/BadgeShelf";
+import { computeBadges } from "@/lib/achievements";
+import { getReminder, initNativeReminder } from "@/lib/reminder";
 import {
   getProfile,
   getWeightRecords,
@@ -96,6 +100,7 @@ export default function HomePage() {
   useEffect(() => {
     setMounted(true);
     loadData();
+    void initNativeReminder(); // 保存済み設定どおりネイティブ通知を整える（Webでは何もしない）
     return () => {};
   }, [loadData]);
 
@@ -196,6 +201,15 @@ export default function HomePage() {
 
   // 連続記録日数（ストリーク）— タイムゾーン安全な calcStreak を使用
   const streak = calcStreak(records.map((r) => r.date)).current;
+
+  // 実績バッジ（目標到達の判定込み）
+  const goalAchieved = currentWeight > 0 && profile.goalWeight > 0 && currentWeight <= profile.goalWeight;
+  const badges = computeBadges(records, { goalAchieved });
+
+  // 記録リマインダー（Web用のアプリ内お知らせ）：ONかつ今日未記録かつお知らせ時刻を過ぎている
+  const reminder = getReminder();
+  const nowHM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const showReminderNudge = reminder.enabled && !todayRecord && nowHM >= reminder.time;
 
   const isUnhealthyGoal =
     startWeight > 0 &&
@@ -372,6 +386,17 @@ export default function HomePage() {
 
       <div className="px-4 mt-4 space-y-4">
 
+        {/* 記録リマインダー（Web用お知らせ） */}
+        {showReminderNudge && (
+          <div className="bg-teal-50 border border-teal-300 rounded-2xl p-3 flex items-center gap-3">
+            <span className="text-2xl">⏰</span>
+            <p className="flex-1 text-xs font-black text-teal-700">
+              今日の体重、まだ記録していません。<br />
+              <span className="font-bold text-teal-600">こたろうと一緒に、サッと記録しましょう🐾</span>
+            </p>
+          </div>
+        )}
+
         {/* バックアップ警告バナー */}
         {!backupDismissed && backupDays !== null && backupDays >= 7 && (
           <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center gap-3">
@@ -401,6 +426,9 @@ export default function HomePage() {
             </div>
           </div>
         )}
+
+        {/* 水分記録 */}
+        <WaterTracker />
 
         {/* 週次レポート（先週データがあり、まだ閉じていない場合に表示） */}
         {weeklyReport && !reportDismissed && (
@@ -724,6 +752,9 @@ export default function HomePage() {
         )}
 
         {displayBmi !== null && <BMICard bmi={displayBmi} height={profile.height} currentWeight={currentWeight} age={age} gender={profile.gender} />}
+
+        {/* 実績バッジ */}
+        <BadgeShelf badges={badges} />
 
         {/* フッターロゴ */}
         <div className="flex justify-center pt-5 pb-3">

@@ -1240,11 +1240,35 @@ export function getFoodsByCategory(category: string): FoodItem[] {
   return FOOD_DATABASE.filter((f) => f.category === category);
 }
 
+/**
+ * 検索用に文字列を正規化する。
+ * - カタカナ→ひらがな（「ハンバーグ」を「はんばーぐ」で引ける）
+ * - 全角英数→半角、大文字→小文字（「ＢＬＴ」「BLT」「blt」を同一視）
+ * - 空白を除去
+ * 読み（漢字→かな）までは持たないため、漢字項目のかな検索は対象外。
+ */
+function normalizeForSearch(s: string): string {
+  return s
+    .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)) // カタカナ→ひらがな
+    .replace(/[Ａ-Ｚａ-ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)) // 全角英数→半角
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
+// 正規化済みの名前をあらかじめ用意（検索のたびに再計算しない）
+const NORMALIZED_NAMES = FOOD_DATABASE.map((f) => normalizeForSearch(f.name));
+
 export function searchFoods(query: string): FoodItem[] {
   if (!query.trim()) return [];
-  const q = query.trim();
-  // 前方一致を優先、次に部分一致
-  const exact = FOOD_DATABASE.filter(f => f.name.startsWith(q));
-  const partial = FOOD_DATABASE.filter(f => !f.name.startsWith(q) && f.name.includes(q));
+  const q = normalizeForSearch(query);
+  if (!q) return [];
+  // 前方一致を優先、次に部分一致（いずれも正規化後の名前で判定）
+  const exact: FoodItem[] = [];
+  const partial: FoodItem[] = [];
+  for (let i = 0; i < FOOD_DATABASE.length; i++) {
+    const name = NORMALIZED_NAMES[i];
+    if (name.startsWith(q)) exact.push(FOOD_DATABASE[i]);
+    else if (name.includes(q)) partial.push(FOOD_DATABASE[i]);
+  }
   return [...exact, ...partial].slice(0, 30);
 }

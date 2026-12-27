@@ -4,7 +4,7 @@ import { Trash2, TrendingDown, TrendingUp, Minus, Pencil, Check, X, Plus, Chevro
 import WeightChart from "@/components/WeightChart";
 import { getWeightRecords, saveWeightRecord, deleteWeightRecord, getAllMeals, getProfile } from "@/lib/storage";
 import { WeightRecord } from "@/lib/types";
-import { calcBMI, today, addDays } from "@/lib/calculations";
+import { calcBMI, today, addDays, daysBetween } from "@/lib/calculations";
 
 export default function RecordsPage() {
   const [records, setRecords] = useState<WeightRecord[]>([]);
@@ -115,6 +115,51 @@ export default function RecordsPage() {
 
       <div className="px-4 mt-4 space-y-4">
         <WeightChart records={allRecords} goalWeight={goalWeight} showCaloriesOption={showMealExercise} />
+
+        {/* 全期間のあゆみ（体重記録だけで算出。食事記録がなくても表示） */}
+        {(() => {
+          if (allRecords.length < 2) return null;
+          const first = allRecords[0];
+          const last = allRecords[allRecords.length - 1];
+          const totalDiff = Math.round((last.weight - first.weight) * 10) / 10;
+          const minW = Math.min(...allRecords.map((r) => r.weight));
+          const maxW = Math.max(...allRecords.map((r) => r.weight));
+          const daysUsing = daysBetween(first.date, today()) + 1;
+          return (
+            <div className="bg-white rounded-2xl shadow-lg p-4">
+              <p className="text-xs font-black text-gray-400 mb-3">📖 全期間のあゆみ</p>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                <div className="bg-violet-50 rounded-xl py-3 text-center">
+                  <p className="text-[10px] text-gray-400 mb-1">開始からの増減</p>
+                  <p className={`text-xl font-black ${totalDiff < 0 ? "text-teal-600" : totalDiff > 0 ? "text-red-400" : "text-gray-500"}`}>
+                    {totalDiff > 0 ? `+${totalDiff}` : totalDiff}<span className="text-xs font-normal text-gray-400">kg</span>
+                  </p>
+                </div>
+                <div className="bg-violet-50 rounded-xl py-3 text-center">
+                  <p className="text-[10px] text-gray-400 mb-1">記録した回数</p>
+                  <p className="text-xl font-black text-gray-800">{allRecords.length}<span className="text-xs font-normal text-gray-400">回</span></p>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-gray-50 rounded-xl py-2.5 text-center">
+                  <p className="text-[10px] text-gray-400 mb-1">いちばん軽い</p>
+                  <p className="text-base font-black text-teal-600">{minW}<span className="text-[10px] font-normal text-gray-400">kg</span></p>
+                </div>
+                <div className="bg-gray-50 rounded-xl py-2.5 text-center">
+                  <p className="text-[10px] text-gray-400 mb-1">いちばん重い</p>
+                  <p className="text-base font-black text-gray-500">{maxW}<span className="text-[10px] font-normal text-gray-400">kg</span></p>
+                </div>
+                <div className="bg-gray-50 rounded-xl py-2.5 text-center">
+                  <p className="text-[10px] text-gray-400 mb-1">利用日数</p>
+                  <p className="text-base font-black text-gray-800">{daysUsing}<span className="text-[10px] font-normal text-gray-400">日</span></p>
+                </div>
+              </div>
+              <p className="text-[10px] text-gray-400 text-center mt-2">
+                {first.date.replace(/-/g, "/")} から記録しています🐾
+              </p>
+            </div>
+          );
+        })()}
 
         {/* 月間サマリー + 食事パターン分析 */}
         {(() => {

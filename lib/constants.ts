@@ -32,4 +32,7 @@ export const BACKUP_KEYS = [
   "wm_activity_level",
   "wm_maintenance",
   "wm_goal_celebrated",
+  "wm_water",
+  "wm_reminder",
+  "wm_badges_seen",
 ] as const;
